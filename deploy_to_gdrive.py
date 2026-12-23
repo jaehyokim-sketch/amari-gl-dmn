@@ -50,6 +50,14 @@ IGNORE_EXTENSIONS = {
 # Google Drive 네이티브 문서 링크. 지우면 실제 문서가 휴지통으로 가므로 --prune에서 지우지 않는다(2026-12-23).
 GOOGLE_LINK_EXTENSIONS = {".gdoc", ".gsheet", ".gslides", ".gscript", ".gform", ".gdraw", ".gmap", ".gsite", ".gjam", ".gtable"}
 
+
+def in_ignored_dir(rel_dir):
+    """rel_dir 경로 중 어느 단계라도 IGNORE_DIRS이면 True.
+    prune은 os.walk(topdown=False)라 dirs[:] 필터가 듣지 않으므로 경로로 직접 걸러야 한다(2026-12-23)."""
+    if rel_dir in (".", ""):
+        return False
+    return any(p in IGNORE_DIRS for p in rel_dir.replace("\\", "/").split("/"))
+
 # Google Drive 정본 원칙(2026-10-26): 최상위 지침 파일(CLAUDE.md·AGENTS.md·GEMINI.md, .claude/·.agents/)은
 # Drive 배포 폴더 쪽이 정본이고 로컬은 미러다(acupoint_anatomy/scripts/sync_claude_skill.py). 배포·prune하지 않는다.
 RULE_FILES = {"CLAUDE.md", "AGENTS.md", "GEMINI.md"}
@@ -165,8 +173,9 @@ def sync_to_gdrive(dry_run=False, prune=False):
     if prune:
         print("\nChecking for files to prune in Google Drive...")
         for root, dirs, files in os.walk(GDRIVE_DEST, topdown=False):
-            dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
             rel_dir = os.path.relpath(root, GDRIVE_DEST)
+            if in_ignored_dir(rel_dir):
+                continue
             local_dir = os.path.join(LOCAL_REPO, rel_dir) if rel_dir != "." else LOCAL_REPO
 
             for f in files:
@@ -194,8 +203,9 @@ def sync_to_gdrive(dry_run=False, prune=False):
                             print(f"  [ERROR] Failed to delete file {rel_path}: {e}")
 
         for root, dirs, files in os.walk(GDRIVE_DEST, topdown=False):
-            dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
             rel_dir = os.path.relpath(root, GDRIVE_DEST)
+            if in_ignored_dir(rel_dir):
+                continue
             if rel_dir == "." or is_rule_path(rel_dir):
                 continue
             local_dir = os.path.join(LOCAL_REPO, rel_dir)
