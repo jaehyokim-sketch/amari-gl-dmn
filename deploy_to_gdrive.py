@@ -47,6 +47,9 @@ IGNORE_EXTENSIONS = {
     ".bak"
 }
 
+# Google Drive 네이티브 문서 링크. 지우면 실제 문서가 휴지통으로 가므로 --prune에서 지우지 않는다(2026-12-23).
+GOOGLE_LINK_EXTENSIONS = {".gdoc", ".gsheet", ".gslides", ".gscript", ".gform", ".gdraw", ".gmap", ".gsite", ".gjam", ".gtable"}
+
 # Google Drive 정본 원칙(2026-10-26): 최상위 지침 파일(CLAUDE.md·AGENTS.md·GEMINI.md, .claude/·.agents/)은
 # Drive 배포 폴더 쪽이 정본이고 로컬은 미러다(acupoint_anatomy/scripts/sync_claude_skill.py). 배포·prune하지 않는다.
 RULE_FILES = {"CLAUDE.md", "AGENTS.md", "GEMINI.md"}
@@ -167,6 +170,8 @@ def sync_to_gdrive(dry_run=False, prune=False):
             local_dir = os.path.join(LOCAL_REPO, rel_dir) if rel_dir != "." else LOCAL_REPO
 
             for f in files:
+                if os.path.splitext(f)[1].lower() in GOOGLE_LINK_EXTENSIONS:
+                    continue
                 ext = os.path.splitext(f)[1].lower()
                 if ext in IGNORE_EXTENSIONS or f.startswith("~$") or f.endswith(".gdoc") or f.endswith(".gsheet"):
                     continue
